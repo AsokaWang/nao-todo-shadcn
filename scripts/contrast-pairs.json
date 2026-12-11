@@ -37,6 +37,20 @@
         { "row": 26, "theme": "dark", "label": "P2/card", "fg": "#FF8552", "fgVar": "priority-p2", "bg": "#202127", "bgVar": "card", "threshold": 3, "declared": 6.67 },
         { "row": 26, "theme": "dark", "label": "P3/card", "fg": "#F5A524", "fgVar": "priority-p3", "bg": "#202127", "bgVar": "card", "threshold": 3, "declared": 7.87 },
         { "row": 26, "theme": "dark", "label": "P4/card", "fg": "#98A0AA", "fgVar": "priority-p4", "bg": "#202127", "bgVar": "card", "threshold": 3, "declared": 6.07 },
-        { "row": 27, "theme": "dark", "label": "foreground-on-secondary", "fg": "#EDEEF0", "fgVar": "foreground", "bg": "#2A2C34", "bgVar": "secondary", "threshold": 4.5, "declared": 11.99 }
-    ]
+        { "row": 27, "theme": "dark", "label": "foreground-on-secondary", "fg": "#EDEEF0", "fgVar": "foreground", "bg": "#2A2C34", "bgVar": "secondary", "threshold": 4.5, "declared": 11.99 },
+        { "row": 28, "theme": "light", "label": "foreground/row-hover", "fg": "#1F2329", "fgVar": "foreground", "bg": "#F0F2F5", "bgVar": "row-hover", "threshold": 4.5, "declared": 14.07 },
+        { "row": 29, "theme": "light", "label": "muted-fg/row-hover", "fg": "#646D77", "fgVar": "muted-foreground", "bg": "#F0F2F5", "bgVar": "row-hover", "threshold": 4.5, "declared": 4.69 },
+        { "row": 30, "theme": "light", "label": "muted-fg/muted", "fg": "#646D77", "fgVar": "muted-foreground", "bg": "#EEF0F4", "bgVar": "muted", "threshold": 4.5, "declared": 4.61 },
+        { "row": 31, "theme": "light", "label": "P1/row-hover (dot)", "fg": "#D93025", "fgVar": "priority-p1", "bg": "#F0F2F5", "bgVar": "row-hover", "threshold": 3, "declared": 4.26 },
+        { "row": 31, "theme": "light", "label": "P2/row-hover (dot)", "fg": "#E8590C", "fgVar": "priority-p2", "bg": "#F0F2F5", "bgVar": "row-hover", "threshold": 3, "declared": 3.19 },
+        { "row": 31, "theme": "light", "label": "P4/row-hover (dot)", "fg": "#7C8491", "fgVar": "priority-p4", "bg": "#F0F2F5", "bgVar": "row-hover", "threshold": 3, "declared": 3.36 },
+        { "row": 32, "theme": "dark", "label": "foreground/row-hover", "fg": "#EDEEF0", "fgVar": "foreground", "bg": "#24262D", "bgVar": "row-hover", "threshold": 4.5, "declared": 13.01 },
+        { "row": 33, "theme": "dark", "label": "muted-fg/row-hover", "fg": "#98A0AA", "fgVar": "muted-foreground", "bg": "#24262D", "bgVar": "row-hover", "threshold": 4.5, "declared": 5.71 },
+        { "row": 34, "theme": "dark", "label": "muted-fg/muted", "fg": "#98A0AA", "fgVar": "muted-foreground", "bg": "#26272E", "bgVar": "muted", "threshold": 4.5, "declared": 5.63 },
+        { "row": 35, "theme": "dark", "label": "P1/row-hover (dot)", "fg": "#FF6369", "fgVar": "priority-p1", "bg": "#24262D", "bgVar": "row-hover", "threshold": 3, "declared": 5.21 },
+        { "row": 35, "theme": "dark", "label": "P2/row-hover (dot)", "fg": "#FF8552", "fgVar": "priority-p2", "bg": "#24262D", "bgVar": "row-hover", "threshold": 3, "declared": 6.28 },
+        { "row": 35, "theme": "dark", "label": "P3/row-hover (dot)", "fg": "#F5A524", "fgVar": "priority-p3", "bg": "#24262D", "bgVar": "row-hover", "threshold": 3, "declared": 7.4 },
+        { "row": 35, "theme": "dark", "label": "P4/row-hover (dot)", "fg": "#98A0AA", "fgVar": "priority-p4", "bg": "#24262D", "bgVar": "row-hover", "threshold": 3, "declared": 5.71 }
+    ],
+    "$note_p3_row_hover": "light P3 (#C97A00) on row-hover (#F0F2F5) computes 2.99 < 3.0, so it is NOT registered as a passing pair. UI mitigates with ring-2 ring-card on the dot (effective edge contrast = P3/card 3.35, row 14). Flagged to design for token/threshold decision."
 }

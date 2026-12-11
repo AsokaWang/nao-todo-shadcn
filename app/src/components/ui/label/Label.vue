@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import type { HTMLAttributes } from 'vue'
+import { computed } from 'vue'
 import { Label, type LabelProps } from 'reka-ui'
 import { cn } from '@/lib/utils'
 
 const props = defineProps<LabelProps & { class?: HTMLAttributes['class'] }>()
+
+const delegatedProps = computed(() => {
+    const { class: _class, ...rest } = props
+    return rest
+})
 </script>
 
 <template>
     <Label
+        v-bind="delegatedProps"
         data-slot="label"
         :class="
             cn(
