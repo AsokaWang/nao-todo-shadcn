@@ -8,6 +8,7 @@ import { env } from './env'
 import { useUserStore } from './stores/user'
 import { handleAuthExpired } from './lib/session'
 import { bindLocalSession } from './lib/local-session'
+import { initUiPreferences } from './composables/use-ui-preferences'
 import './assets/tailwind.css'
 
 const pinia = createPinia()
@@ -22,6 +23,7 @@ initRequester({
 })
 
 bindLocalSession(useUserStore().getUserToken() || null)
+initUiPreferences()
 
 app.use(router)
 app.mount('#app')

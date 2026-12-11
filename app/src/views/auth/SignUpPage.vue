@@ -29,6 +29,7 @@ type InputRef = { $el?: HTMLElement } | null
 const inviteInput = ref<InputRef>(null)
 const passwordInput = ref<InputRef>(null)
 const emailInput = ref<InputRef>(null)
+const nicknameInput = ref<InputRef>(null)
 
 const focus = (target: InputRef | null) => {
     target?.$el?.focus()
@@ -89,8 +90,19 @@ const submit = async () => {
             inviteInvalid.value = true
             await focusAfterLoading(inviteInput.value)
         } else if (mapping.field === 'password') {
-            passwordInvalid.value = true
-            await focusAfterLoading(passwordInput.value)
+            if (result.code === 10001 && !String(result.message || '').includes('密码')) {
+                if (!email.value.trim()) {
+                    emailInvalid.value = true
+                    await focusAfterLoading(emailInput.value)
+                } else if (!nickname.value.trim()) {
+                    await focusAfterLoading(nicknameInput.value)
+                } else {
+                    await focusAfterLoading(passwordInput.value)
+                }
+            } else {
+                passwordInvalid.value = true
+                await focusAfterLoading(passwordInput.value)
+            }
         } else if (mapping.field === 'email') {
             emailInvalid.value = true
             await focusAfterLoading(emailInput.value)
@@ -131,6 +143,7 @@ const submit = async () => {
             <Label for="signup-nickname">{{ t('auth.signUp.nickname') }}</Label>
             <Input
                 id="signup-nickname"
+                ref="nicknameInput"
                 v-model="nickname"
                 autocomplete="nickname"
                 maxlength="64"

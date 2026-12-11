@@ -42,6 +42,22 @@ export const isSessionEstablishedInApp = () => sessionEstablishedInApp
 
 export type ProbeStatus = 'valid' | 'invalid' | 'network'
 
+export const validateSession = async (): Promise<ProbeStatus> => {
+    const token = useUserStore().getUserToken()
+    if (!token) return 'invalid'
+    try {
+        const response = await getRequesterImpl().get('/user/profile', {
+            headers: { Authorization: `Bearer ${token}` }
+        })
+        const code = (response.data as { code?: number } | null)?.code
+        if (code === 10060) return 'valid'
+        if (code === 10041 || code === 10074) return 'invalid'
+        return 'valid'
+    } catch {
+        return 'network'
+    }
+}
+
 /**
  * 用 profile 探针判定当前凭证是否仍有效
  * @description `10060` = 有效；`10041`/`10074` = 失效（`10041` 为服务端实测主码，

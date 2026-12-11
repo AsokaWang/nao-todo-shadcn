@@ -10,19 +10,30 @@ import {
     ListTodo,
     LogOut,
     Minus,
+    Pencil,
     Plus,
     RotateCcw,
-    Trash2
+    Save,
+    Settings,
+    Trash2,
+    X
 } from 'lucide-vue-next'
 import { unwrapError } from '@nao-todo/shared/utils/user-facing-go-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Alert } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
+import SyncStatusBar from '@/components/sync/SyncStatusBar.vue'
+import ConflictDialog from '@/components/sync/ConflictDialog.vue'
+import SettingsDialog from '@/components/settings/SettingsDialog.vue'
 import { useTaskStore } from '@/stores/tasks'
 import { createTaskUseCase, pullTasks, pushTasks } from '@/lib/tasks'
+import { validateSession } from '@/lib/session'
 import { signOutSession } from '@/lib/signout'
 import { tApp } from '@/locales/app-text'
+import { TASK_LIST_KEYS, taskListLabelKey, type TaskListKey } from '@/lib/task-lists'
+import { useTaskListSelection } from '@/composables/use-task-list-selection'
+import { formatDateTime } from '@/lib/datetime'
 
 const router = useRouter()
 const taskStore = useTaskStore()
@@ -31,35 +42,97 @@ const loading = ref(true)
 const error = ref('')
 const creating = ref(false)
 const signingOut = ref(false)
+const conflictsOpen = ref(false)
+const settingsOpen = ref(false)
 const newName = ref('')
 const view = ref<'active' | 'trash'>('active')
+const { activeList, selectListKey } = useTaskListSelection()
+
+const editingId = ref<string | null>(null)
+const editName = ref('')
+const editPriority = ref<'urgent' | 'high' | 'medium' | 'low'>('low')
+const editStart = ref('')
+const editEnd = ref('')
+const saving = ref(false)
+const priorityKeys = ['urgent', 'high', 'medium', 'low'] as const
 
 const priorities = {
-    urgent: { label: '紧急', icon: Flag },
-    high: { label: '高', icon: ChevronsUp },
-    medium: { label: '中', icon: ArrowUp },
-    low: { label: '低', icon: Minus }
+    urgent: { labelKey: 'tasks.priority.urgent', icon: Flag },
+    high: { labelKey: 'tasks.priority.high', icon: ChevronsUp },
+    medium: { labelKey: 'tasks.priority.medium', icon: ArrowUp },
+    low: { labelKey: 'tasks.priority.low', icon: Minus }
 } as const
+
+const priorityLabel = (key: string) => {
+    const entry = priorities[(key as keyof typeof priorities) || 'low'] ?? priorities.low
+    return tApp(entry.labelKey as Parameters<typeof tApp>[0])
+}
+
+const startOfDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate())
+
+const endOfDay = (date: Date) =>
+    new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999)
+
+const isSameDay = (iso: string | null | undefined, target: Date) => {
+    if (!iso) return false
+    const date = new Date(iso)
+    return !Number.isNaN(date.getTime()) && startOfDay(date).getTime() === startOfDay(target).getTime()
+}
+
+const isThisWeek = (iso: string | null | undefined) => {
+    if (!iso) return false
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return false
+    const now = new Date()
+    const day = (now.getDay() + 6) % 7
+    const weekStart = startOfDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - day))
+    const weekEnd = endOfDay(new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6))
+    return date >= weekStart && date <= weekEnd
+}
+
+const matchList = (task: (typeof taskStore.tasks)[number]) => {
+    const now = new Date()
+    switch (activeList.value) {
+        case 'today':
+            return isSameDay(task.endAt, now)
+        case 'tomorrow':
+            return isSameDay(task.endAt, new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1))
+        case 'week':
+            return isThisWeek(task.endAt)
+        case 'inbox':
+            return !task.projectId
+        case 'overdue':
+            return Boolean(task.endAt) && new Date(task.endAt as string) < now && task.state !== 'done'
+        default:
+            return true
+    }
+}
 
 const tasks = computed(() => {
     if (view.value === 'trash') return taskStore.tasks.filter((task) => task.isDeleted)
-    return taskStore.tasks.filter((task) => !task.isDeleted)
+    return taskStore.tasks.filter((task) => !task.isDeleted && matchList(task))
 })
 
-const lists = [
-    { label: '所有任务', active: true },
-    { label: '今天', active: false },
-    { label: '明日', active: false },
-    { label: '本周', active: false },
-    { label: '收集箱', active: false },
-    { label: '已过期', active: false },
-    { label: '垃圾桶', active: false }
-]
+const lists = TASK_LIST_KEYS
+
+const toLocalInput = (iso: string | null | undefined) => {
+    if (!iso) return ''
+    const date = new Date(iso)
+    if (Number.isNaN(date.getTime())) return ''
+    const pad = (value: number) => String(value).padStart(2, '0')
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+const toIso = (local: string) => (local ? new Date(local).toISOString() : '')
+
+const formatTime = (iso: string | null | undefined) => formatDateTime(iso)
 
 const load = async () => {
     loading.value = true
     error.value = ''
     try {
+        const session = await validateSession()
+        if (session === 'invalid') return
         await pullTasks()
         const [result, listError] = await useCase.list({
             isDeleted: view.value === 'trash',
@@ -76,9 +149,19 @@ const load = async () => {
     }
 }
 
-const switchView = async (next: 'active' | 'trash') => {
-    view.value = next
-    await load()
+const selectList = async (key: TaskListKey) => {
+    editingId.value = null
+    if (key === 'trash') {
+        if (view.value === 'trash') return
+        view.value = 'trash'
+        await load()
+        return
+    }
+    selectListKey(key)
+    if (view.value === 'trash') {
+        view.value = 'active'
+        await load()
+    }
 }
 
 const createTask = async () => {
@@ -116,6 +199,44 @@ const toggleTask = async (id: string, done: boolean) => {
     const updateError = await useCase.update(id, { state: done ? 'todo' : 'done' })
     if (updateError) error.value = unwrapError(updateError)
     else void pushTasks()
+}
+
+const startEdit = (task: (typeof taskStore.tasks)[number]) => {
+    editingId.value = task.id
+    editName.value = task.name
+    editPriority.value = (task.priority as typeof editPriority.value) || 'low'
+    editStart.value = toLocalInput(task.startAt)
+    editEnd.value = toLocalInput(task.endAt)
+}
+
+const cancelEdit = () => {
+    editingId.value = null
+}
+
+const saveEdit = async (id: string) => {
+    const name = editName.value.trim()
+    if (!name) {
+        error.value = tApp('tasks.nameRequired')
+        return
+    }
+    saving.value = true
+    error.value = ''
+    try {
+        const updateError = await useCase.update(id, {
+            name,
+            priority: editPriority.value,
+            startAt: toIso(editStart.value),
+            endAt: toIso(editEnd.value)
+        })
+        if (updateError) {
+            error.value = unwrapError(updateError)
+            return
+        }
+        editingId.value = null
+        void pushTasks()
+    } finally {
+        saving.value = false
+    }
 }
 
 const removeTask = async (id: string) => {
@@ -167,19 +288,23 @@ onMounted(() => {
             <aside class="rounded-md border bg-card p-2">
                 <div class="mb-2 flex items-center gap-2 px-2 py-1 text-xs text-muted-foreground">
                     <ListTodo class="size-4" />
-                    <span>清单</span>
+                    <span>{{ tApp('tasks.section.lists') }}</span>
                 </div>
-                <nav aria-label="内建清单">
+                <nav :aria-label="tApp('tasks.section.lists')">
                     <button
                         v-for="item in lists"
-                        :key="item.label"
+                        :key="item"
                         type="button"
                         class="flex w-full items-center gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-[var(--row-hover)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        :class="item.active ? 'bg-accent text-accent-foreground' : ''"
-                        @click="item.label === '垃圾桶' ? switchView('trash') : switchView('active')"
+                        :class="
+                            (view === 'trash' ? item === 'trash' : activeList === item)
+                                ? 'bg-accent text-accent-foreground'
+                                : ''
+                        "
+                        @click="selectList(item)"
                     >
                         <span class="size-1.5 rounded-full bg-[var(--brand)]" aria-hidden="true" />
-                        {{ item.label }}
+                        {{ tApp(taskListLabelKey(item)) }}
                     </button>
                 </nav>
             </aside>
@@ -188,20 +313,29 @@ onMounted(() => {
                 <header class="flex items-center justify-between border-b px-4 py-3">
                     <div>
                         <h1 class="text-xl font-semibold tracking-tight">
-                            {{ view === 'trash' ? '垃圾桶' : '所有任务' }}
+                            {{ view === 'trash' ? tApp('tasks.list.trash') : tApp(taskListLabelKey(activeList)) }}
                         </h1>
                         <p class="text-xs text-muted-foreground">
-                            {{ tasks.length }} 条 · 本地优先，后台同步
+                            {{ tApp('tasks.count', { n: tasks.length }) }}
                         </p>
                     </div>
                     <div class="flex items-center gap-2">
+                        <SyncStatusBar @open-conflicts="conflictsOpen = true" />
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            :aria-label="tApp('settings.title')"
+                            @click="settingsOpen = true"
+                        >
+                            <Settings class="size-4" />
+                        </Button>
                         <Button
                             v-if="view === 'trash'"
                             variant="outline"
                             size="sm"
-                            @click="switchView('active')"
+                            @click="selectList('all')"
                         >
-                            返回任务
+                            {{ tApp('tasks.back') }}
                         </Button>
                         <Button
                             variant="ghost"
@@ -222,21 +356,21 @@ onMounted(() => {
                         <Plus class="size-4 text-muted-foreground" />
                         <Input
                             v-model="newName"
-                            placeholder="添加任务，回车确认"
+                            :placeholder="tApp('tasks.addPlaceholder')"
                             maxlength="128"
                             :disabled="creating"
                             @keydown.enter.prevent="createTask"
                         />
                         <Button :disabled="creating || !newName.trim()" @click="createTask">
                             <Spinner v-if="creating" />
-                            添加
+                            {{ tApp('tasks.add') }}
                         </Button>
                     </div>
                 </div>
 
                 <Alert v-if="error" variant="error" role="alert" class="m-3">
                     <span class="flex-1">{{ error }}</span>
-                    <button class="text-sm underline" type="button" @click="load">重试</button>
+                    <button class="text-sm underline" type="button" @click="load">{{ tApp('tasks.retry') }}</button>
                 </Alert>
 
                 <div v-if="loading" class="space-y-2 p-4" aria-busy="true">
@@ -253,10 +387,10 @@ onMounted(() => {
                 >
                     <Inbox class="size-8 text-muted-foreground" />
                     <p class="text-sm text-muted-foreground">
-                        {{ view === 'trash' ? '垃圾桶是空的' : '还没有任务' }}
+                        {{ view === 'trash' ? tApp('tasks.empty.trash') : tApp('tasks.empty.active') }}
                     </p>
                     <Button v-if="view === 'active'" variant="outline" @click="newName = ''">
-                        添加第一条
+                        {{ tApp('tasks.addFirst') }}
                     </Button>
                 </div>
 
@@ -264,8 +398,9 @@ onMounted(() => {
                     <li
                         v-for="task in tasks"
                         :key="task.id"
-                        class="flex min-h-10 items-center gap-3 px-4 py-2.5 hover:bg-[var(--row-hover)]"
+                        class="px-4 py-2.5 hover:bg-[var(--row-hover)]"
                     >
+                        <div class="flex min-h-10 items-center gap-3">
                         <button
                             v-if="view === 'active'"
                             type="button"
@@ -278,8 +413,8 @@ onMounted(() => {
                             :aria-pressed="task.state === 'done'"
                             :aria-label="
                                 task.state === 'done'
-                                    ? `取消完成 ${task.name}`
-                                    : `完成 ${task.name}`
+                                    ? tApp('tasks.uncomplete', { name: task.name })
+                                    : tApp('tasks.complete', { name: task.name })
                             "
                             @click="toggleTask(task.id, task.state === 'done')"
                         >
@@ -290,34 +425,51 @@ onMounted(() => {
                             />
                         </button>
 
-                        <span
-                            class="min-w-0 flex-1 truncate text-sm"
-                            :class="
-                                task.state === 'done'
-                                    ? 'text-muted-foreground line-through'
-                                    : ''
-                            "
-                        >
-                            {{ task.name }}
-                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p
+                                class="truncate text-sm"
+                                :class="
+                                    task.state === 'done'
+                                        ? 'text-muted-foreground line-through'
+                                        : ''
+                                "
+                            >
+                                {{ task.name }}
+                            </p>
+                            <p
+                                v-if="formatTime(task.endAt)"
+                                class="text-xs text-muted-foreground"
+                            >
+                                {{ formatTime(task.endAt) }}
+                            </p>
+                        </div>
 
                         <span
                             class="flex items-center gap-1 text-xs text-muted-foreground"
-                            :title="`优先级：${priorities[(task.priority as keyof typeof priorities) || 'low'].label}`"
+                            :title="tApp('tasks.priorityTitle', { label: priorityLabel(task.priority) })"
                         >
                             <component
                                 :is="priorities[(task.priority as keyof typeof priorities) || 'low'].icon"
                                 class="size-3.5"
                                 aria-hidden="true"
                             />
-                            {{ priorities[(task.priority as keyof typeof priorities) || 'low'].label }}
+                            {{ priorityLabel(task.priority) }}
                         </span>
 
                         <Button
                             v-if="view === 'active'"
                             variant="ghost"
                             size="icon"
-                            :aria-label="`删除 ${task.name}`"
+                            :aria-label="tApp('tasks.edit', { name: task.name })"
+                            @click="startEdit(task)"
+                        >
+                            <Pencil class="size-4" />
+                        </Button>
+                        <Button
+                            v-if="view === 'active'"
+                            variant="ghost"
+                            size="icon"
+                            :aria-label="tApp('tasks.delete', { name: task.name })"
                             @click="removeTask(task.id)"
                         >
                             <Trash2 class="size-4" />
@@ -326,15 +478,104 @@ onMounted(() => {
                             v-else
                             variant="outline"
                             size="sm"
-                            :aria-label="`恢复 ${task.name}`"
+                            :aria-label="tApp('tasks.restoreNamed', { name: task.name })"
                             @click="restoreTask(task.id)"
                         >
                             <RotateCcw class="size-4" />
                             {{ tApp('tasks.restore') }}
                         </Button>
+                        </div>
+
+                        <form
+                            v-if="editingId === task.id"
+                            class="mt-3 grid gap-3 rounded-sm border bg-muted/30 p-3"
+                            @submit.prevent="saveEdit(task.id)"
+                        >
+                            <div class="space-y-1">
+                                <label class="text-xs font-medium" :for="`edit-name-${task.id}`">
+                                    {{ tApp('tasks.editor.title') }}
+                                </label>
+                                <Input
+                                    :id="`edit-name-${task.id}`"
+                                    v-model="editName"
+                                    maxlength="128"
+                                    :disabled="saving"
+                                />
+                            </div>
+
+                            <fieldset class="space-y-1">
+                                <legend class="text-xs font-medium">{{ tApp('tasks.priority') }}</legend>
+                                <div class="flex flex-wrap gap-2">
+                                    <label
+                                        v-for="key in priorityKeys"
+                                        :key="key"
+                                        class="flex cursor-pointer items-center gap-1 rounded-sm border px-2 py-1 text-xs has-[:checked]:border-ring has-[:checked]:bg-accent"
+                                    >
+                                        <input
+                                            v-model="editPriority"
+                                            type="radio"
+                                            name="priority"
+                                            :value="key"
+                                            class="sr-only"
+                                        />
+                                        <component
+                                            :is="priorities[key].icon"
+                                            class="size-3.5"
+                                            aria-hidden="true"
+                                        />
+                                        {{ priorityLabel(key) }}
+                                    </label>
+                                </div>
+                            </fieldset>
+
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <div class="space-y-1">
+                                    <label class="text-xs font-medium" :for="`edit-start-${task.id}`">
+                                        {{ tApp('tasks.editor.start') }}
+                                    </label>
+                                    <Input
+                                        :id="`edit-start-${task.id}`"
+                                        v-model="editStart"
+                                        type="datetime-local"
+                                        :disabled="saving"
+                                    />
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-xs font-medium" :for="`edit-end-${task.id}`">
+                                        {{ tApp('tasks.editor.end') }}
+                                    </label>
+                                    <Input
+                                        :id="`edit-end-${task.id}`"
+                                        v-model="editEnd"
+                                        type="datetime-local"
+                                        :disabled="saving"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="flex justify-end gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    :disabled="saving"
+                                    @click="cancelEdit"
+                                >
+                                    <X class="size-4" />
+                                    {{ tApp('tasks.cancel') }}
+                                </Button>
+                                <Button type="submit" size="sm" :disabled="saving">
+                                    <Spinner v-if="saving" />
+                                    <Save v-else class="size-4" />
+                                    {{ tApp('tasks.save') }}
+                                </Button>
+                            </div>
+                        </form>
                     </li>
                 </ul>
             </section>
         </div>
+        <ConflictDialog v-if="conflictsOpen" @close="conflictsOpen = false" />
+        <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
     </main>
 </template>
