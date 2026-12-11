@@ -1,0 +1,32 @@
+{
+    "name": "@nao-todo/shared",
+    "version": "1.6.0",
+    "author": "Nathan Lee",
+    "license": "MIT",
+    "main": "index.ts",
+    "private": true,
+    "type": "module",
+    "files": [
+        "commands/**/*",
+        "components/**/*",
+        "constants/**/*",
+        "hooks/**/*",
+        "locales/**/*",
+        "requester/**/*",
+        "types/**/*",
+        "utils/**/*",
+        "valueobjects/**/*"
+    ],
+    "dependencies": {
+        "@nao-todo/kernel": "workspace:*",
+        "dayjs": "^1.11.0"
+    },
+    "peerDependencies": {
+        "vue": "^3.5.0"
+    },
+    "peerDependenciesMeta": {
+        "vue": {
+            "optional": true
+        }
+    }
+}

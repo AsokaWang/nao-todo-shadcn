@@ -1,0 +1,26 @@
+# dependencies / build output
+node_modules/
+dist/
+dist-*/
+coverage/
+.vite/
+.pnpm-store/
+
+# local env & secrets (example file is allowed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+secure/
+.secrets/
+
+# deploy artifacts / logs
+backups/
+*.log
+
+# OS
+.DS_Store
+*.local

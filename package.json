@@ -1,0 +1,45 @@
+{
+    "name": "nao-todo-shadcn",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "packageManager": "pnpm@11.18.0",
+    "engines": {
+        "node": ">=24.16"
+    },
+    "scripts": {
+        "dev": "pnpm --filter @nao-todo/shadcn-webapp dev",
+        "build": "pnpm --filter @nao-todo/shadcn-webapp build",
+        "preview": "pnpm --filter @nao-todo/shadcn-webapp preview",
+        "typecheck": "vue-tsc -p tsconfig.json --noEmit",
+        "test": "vitest run --passWithNoTests",
+        "check:no-nue-ui": "node scripts/check-no-nue-ui.mjs",
+        "license:check": "node scripts/check-license.mjs",
+        "contrast:audit": "node scripts/contrast-audit.mjs",
+        "bundle:report": "node scripts/bundle-report.mjs",
+        "verify:upstream": "node scripts/verify-upstream.mjs",
+        "verify": "pnpm install --frozen-lockfile && pnpm check:no-nue-ui && pnpm typecheck && pnpm test && pnpm build && pnpm license:check && pnpm contrast:audit && pnpm bundle:report"
+    },
+    "dependencies": {
+        "axios": "1.20.0",
+        "dayjs": "1.11.23",
+        "dexie": "4.4.5",
+        "nanoid": "5.1.16",
+        "pinia": "3.0.4",
+        "vue": "3.5.46",
+        "vue-i18n": "11.4.23",
+        "vue-router": "5.2.0"
+    },
+    "devDependencies": {
+        "@tailwindcss/vite": "4.3.5",
+        "@types/node": "24.19.5",
+        "@vitejs/plugin-vue": "6.0.8",
+        "@vue/test-utils": "2.5.0",
+        "jsdom": "30.0.1",
+        "tailwindcss": "4.3.5",
+        "typescript": "5.9.3",
+        "vite": "7.3.1",
+        "vitest": "5.1.0",
+        "vue-tsc": "3.4.1"
+    }
+}

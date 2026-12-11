@@ -1,0 +1,7 @@
+packages:
+  - 'app'
+  - 'packages/*'
+allowBuilds:
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@types/node@24.19.5'

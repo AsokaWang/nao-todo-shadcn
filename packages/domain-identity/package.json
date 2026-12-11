@@ -1,0 +1,16 @@
+{
+    "name": "@nao-todo/domain-identity",
+    "version": "1.2.1",
+    "author": "Nathan Lee",
+    "main": "index.ts",
+    "files": [
+        "src/application/**/*",
+        "src/domain/**/*"
+    ],
+    "dependencies": {
+        "@nao-todo/domain-base": "workspace:*",
+        "@nao-todo/kernel": "workspace:*",
+        "@nao-todo/shared": "workspace:*"
+    },
+    "license": "MIT"
+}

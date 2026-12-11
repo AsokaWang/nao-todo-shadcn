@@ -1,0 +1,130 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+    --radius: 0.5rem;
+    --background: #f5f6f8;
+    --foreground: #1f2329;
+    --card: #ffffff;
+    --card-foreground: #1f2329;
+    --popover: #ffffff;
+    --popover-foreground: #1f2329;
+    --primary: #3d63e8;
+    --primary-foreground: #ffffff;
+    --secondary: #eceff4;
+    --secondary-foreground: #1f2329;
+    --muted: #eef0f4;
+    --muted-foreground: #646d77;
+    --accent: #e8edff;
+    --accent-foreground: #1f2329;
+    --destructive: #d93025;
+    --destructive-foreground: #ffffff;
+    --border: #e5e7eb;
+    --input: #838a95;
+    --ring: #3d63e8;
+    --brand: #4772fa;
+    --link: #3d63e8;
+    --row-hover: #f0f2f5;
+    --priority-p1: #d93025;
+    --priority-p2: #e8590c;
+    --priority-p3: #c97a00;
+    --priority-p4: #7c8491;
+}
+
+.dark {
+    --background: #17181c;
+    --foreground: #edeef0;
+    --card: #202127;
+    --card-foreground: #edeef0;
+    --popover: #202127;
+    --popover-foreground: #edeef0;
+    --primary: #3d63e8;
+    --primary-foreground: #ffffff;
+    --secondary: #2a2c34;
+    --secondary-foreground: #edeef0;
+    --muted: #26272e;
+    --muted-foreground: #98a0aa;
+    --accent: #22304f;
+    --accent-foreground: #edeef0;
+    --destructive: #d93025;
+    --destructive-foreground: #ffffff;
+    --border: #3a3d45;
+    --input: #737a88;
+    --ring: #6d8dff;
+    --brand: #7d9bff;
+    --link: #8aa6ff;
+    --row-hover: #24262d;
+    --priority-p1: #ff6369;
+    --priority-p2: #ff8552;
+    --priority-p3: #f5a524;
+    --priority-p4: #98a0aa;
+}
+
+@theme inline {
+    --font-sans:
+        -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+        'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-brand: var(--brand);
+    --color-link: var(--link);
+    --color-row-hover: var(--row-hover);
+    --color-p1: var(--priority-p1);
+    --color-p2: var(--priority-p2);
+    --color-p3: var(--priority-p3);
+    --color-p4: var(--priority-p4);
+    --radius-sm: calc(var(--radius) - 2px);
+    --radius-md: var(--radius);
+    --radius-lg: calc(var(--radius) + 4px);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html,
+    body,
+    #app {
+        height: 100%;
+    }
+    body {
+        @apply bg-background text-foreground font-sans text-sm antialiased;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+    /* M2 rule: mobile form controls must be >=16px to avoid iOS Safari focus zoom. */
+    @media (width <= 768px) {
+        input,
+        select,
+        textarea {
+            font-size: 16px;
+        }
+    }
+}
