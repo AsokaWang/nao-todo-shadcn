@@ -115,14 +115,22 @@ const toggleTask = async (id: string, done: boolean) => {
 
 const removeTask = async (id: string) => {
     const deleteError = await useCase.delete(id)
-    if (deleteError) error.value = unwrapError(deleteError)
-    else void pushTasks()
+    if (deleteError) {
+        error.value = unwrapError(deleteError)
+        return
+    }
+    taskStore.updateTask(id, { isDeleted: true, deletedAt: new Date().toISOString() })
+    void pushTasks()
 }
 
 const restoreTask = async (id: string) => {
     const restoreError = await useCase.restore(id)
-    if (restoreError) error.value = unwrapError(restoreError)
-    else void pushTasks()
+    if (restoreError) {
+        error.value = unwrapError(restoreError)
+        return
+    }
+    taskStore.updateTask(id, { isDeleted: false, deletedAt: null })
+    void pushTasks()
 }
 
 onMounted(() => {
