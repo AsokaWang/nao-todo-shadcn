@@ -24,7 +24,11 @@ const error = ref('')
 const notice = ref('')
 const resolvingId = ref<string | null>(null)
 const dialogRef = ref<HTMLElement | null>(null)
-useFocusTrap(dialogRef, { onClose: () => emit('close') })
+useFocusTrap(dialogRef, {
+    onClose: () => emit('close'),
+    // F2 归还：触发行（「冲突 N 条」）随气泡关闭被移除 ⇒ 归还常驻「同步状态」按钮
+    fallbackFocusSelector: '[data-sync-status-trigger]'
+})
 
 const tableLabels: Record<string, Parameters<typeof tApp>[0]> = {
     tasks: 'conflict.table.tasks',

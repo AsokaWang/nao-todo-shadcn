@@ -7,7 +7,7 @@
  *              放在 `shared` 而非 `domain-identity`：`shared` 是两侧的共同下界
  *              （`domain-identity → shared` 单向依赖），反向下沉会造成包依赖环。
  */
-export const AUTH_CREDENTIAL_CODES: readonly (string | number)[] = [10041, 10042]
+export const AUTH_CREDENTIAL_CODES: readonly (string | number)[] = [10032, 10041, 10042]
 
 /**
  * 是否凭证类业务码

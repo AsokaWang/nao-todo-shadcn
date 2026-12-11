@@ -14,6 +14,11 @@ const FOCUSABLE_SELECTOR =
 export interface FocusTrapOptions {
     /** Esc 触发（通常为 emit('close')） */
     onClose?: () => void
+    /**
+     * 归还兜底选择器：打开前聚焦的触发元素已从 DOM 移除时（如冲突弹窗由列表行内按钮打开，
+     * 关闭后该行已被移除），改聚焦该常驻元素（如「同步状态」按钮），避免焦点落 BODY（F2 归还）。
+     */
+    fallbackFocusSelector?: string
 }
 
 export const useFocusTrap = (
@@ -70,6 +75,14 @@ export const useFocusTrap = (
 
     onUnmounted(() => {
         window.removeEventListener('keydown', onKeydown)
-        previouslyFocused?.focus?.()
+        const previous = previouslyFocused
+        if (previous && document.body.contains(previous)) {
+            previous.focus()
+            return
+        }
+        const fallback = options.fallbackFocusSelector
+            ? document.querySelector<HTMLElement>(options.fallbackFocusSelector)
+            : null
+        fallback?.focus()
     })
 }

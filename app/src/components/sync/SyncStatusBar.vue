@@ -70,6 +70,7 @@ onUnmounted(() => {
 <template>
     <div class="relative">
         <Button
+            data-sync-status-trigger
             variant="ghost"
             size="sm"
             :aria-expanded="open"

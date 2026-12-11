@@ -89,4 +89,24 @@ describe('ConflictDialog', () => {
         expect(document.activeElement).toBe(trigger)
         trigger.remove()
     })
+
+    it('触发元素已被移除时，焦点归还常驻「同步状态」按钮（F2 归还）', async () => {
+        const trigger = document.createElement('button')
+        trigger.textContent = 'conflict 1'
+        document.body.appendChild(trigger)
+        trigger.focus()
+        const fallback = document.createElement('button')
+        fallback.setAttribute('data-sync-status-trigger', '')
+        fallback.textContent = 'synced'
+        document.body.appendChild(fallback)
+
+        const wrapper = mount(ConflictDialog, { attachTo: document.body })
+        await flush()
+        await wrapper.vm.$nextTick()
+
+        trigger.remove()
+        wrapper.unmount()
+        expect(document.activeElement).toBe(fallback)
+        fallback.remove()
+    })
 })
