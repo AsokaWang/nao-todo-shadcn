@@ -7,6 +7,13 @@ import { useTaskListSelection } from '@/composables/use-task-list-selection'
 const cjk = /[\u4e00-\u9fff]/
 
 describe('app-text i18n', () => {
+    it('uses one exact Unicode password rule copy for hints and errors', () => {
+        const copy = '8–24 个 Unicode 字符，至少包含字母和数字，不含空白；UTF-8 编码最多 72 字节'
+        expect(appMessages['auth.passwordRuleHint'].zh).toBe(copy)
+        expect(appMessages['auth.signUp.passwordInvalid'].zh).toBe(copy)
+        expect(appMessages['auth.passwordRuleHint'].en).toBe(appMessages['auth.signUp.passwordInvalid'].en)
+    })
+
     it('has an English translation without CJK for every user-facing key', () => {
         for (const key of Object.keys(appMessages)) {
             locale.value = 'en-US'
