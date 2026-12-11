@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import {
     ArrowUp,
     CheckCircle2,
@@ -7,6 +8,7 @@ import {
     Flag,
     Inbox,
     ListTodo,
+    LogOut,
     Minus,
     Plus,
     RotateCcw,
@@ -19,13 +21,16 @@ import { Alert } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import { useTaskStore } from '@/stores/tasks'
 import { createTaskUseCase, pullTasks, pushTasks } from '@/lib/tasks'
+import { signOutSession } from '@/lib/signout'
 import { tApp } from '@/locales/app-text'
 
+const router = useRouter()
 const taskStore = useTaskStore()
 const useCase = createTaskUseCase(taskStore)
 const loading = ref(true)
 const error = ref('')
 const creating = ref(false)
+const signingOut = ref(false)
 const newName = ref('')
 const view = ref<'active' | 'trash'>('active')
 
@@ -133,6 +138,24 @@ const restoreTask = async (id: string) => {
     void pushTasks()
 }
 
+const signOut = async () => {
+    if (signingOut.value) return
+    signingOut.value = true
+    error.value = ''
+    try {
+        const outcome = await signOutSession()
+        if (!outcome.ok) {
+            error.value = unwrapError(outcome.error as Error) || tApp('auth.networkFailed')
+            return
+        }
+        await router.replace({ name: 'auth-signin' })
+    } catch (err) {
+        error.value = unwrapError(err as Error) || tApp('auth.networkFailed')
+    } finally {
+        signingOut.value = false
+    }
+}
+
 onMounted(() => {
     void load()
 })
@@ -171,14 +194,27 @@ onMounted(() => {
                             {{ tasks.length }} 条 · 本地优先，后台同步
                         </p>
                     </div>
-                    <Button
-                        v-if="view === 'trash'"
-                        variant="outline"
-                        size="sm"
-                        @click="switchView('active')"
-                    >
-                        返回任务
-                    </Button>
+                    <div class="flex items-center gap-2">
+                        <Button
+                            v-if="view === 'trash'"
+                            variant="outline"
+                            size="sm"
+                            @click="switchView('active')"
+                        >
+                            返回任务
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            :disabled="signingOut"
+                            :aria-busy="signingOut"
+                            @click="signOut"
+                        >
+                            <Spinner v-if="signingOut" />
+                            <LogOut v-else class="size-4" aria-hidden="true" />
+                            {{ tApp('auth.signOut') }}
+                        </Button>
+                    </div>
                 </header>
 
                 <div v-if="view === 'active'" class="border-b p-3">

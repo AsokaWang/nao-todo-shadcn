@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Eye, EyeOff, X } from 'lucide-vue-next'
 import { t } from '@nao-todo/shared/locales'
 import { unwrapError } from '@nao-todo/shared/utils/user-facing-go-error'
+import { resetAuthExpiryLatch } from '@nao-todo/shared/requester/auth-expiry'
+import { onSessionBoundary } from '@nao-todo/shared/requester/session-boundary'
 import {
     dismissSessionEndBanner,
     readVisibleSessionEndCategory,
@@ -18,6 +20,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { useUserStore } from '@/stores/user'
 import { createAuthUseCase } from '@/lib/auth'
 import { bindLocalSession } from '@/lib/local-session'
+import { markSessionEstablished } from '@/lib/session'
 import { authRedirectQuery, goAfterAuth } from '@/lib/navigation'
 import { tApp } from '@/locales/app-text'
 
@@ -64,11 +67,16 @@ const submit = async () => {
         })
         if (signInError) {
             error.value = unwrapError(signInError)
+            // D-03：先解除 disabled 再聚焦，否则浏览器丢弃 focus（activeElement 仍是 BODY）
+            loading.value = false
+            await nextTick()
             if (!email.value.trim()) emailInput.value?.$el?.focus()
             else passwordInput.value?.$el?.focus()
             return
         }
-        clearSessionEndReason()
+        resetAuthExpiryLatch()
+        onSessionBoundary()
+        markSessionEstablished()
         bindLocalSession(userStore.getUserToken())
         await goAfterAuth(router, route)
     } catch (err) {

@@ -11,8 +11,9 @@ import { bindLocalSession } from './lib/local-session'
 import './assets/tailwind.css'
 
 const pinia = createPinia()
-const app = createApp(App).use(pinia).use(router).use(i18n)
+const app = createApp(App).use(pinia).use(i18n)
 
+// 请求器必须先于路由装配完成：首屏守卫的冷启动检入（PUT /api/auth/checkin）依赖真实 requester
 initRequester({
     name: 'AxiosRequester',
     baseURL: env.apiBaseURL,
@@ -22,4 +23,5 @@ initRequester({
 
 bindLocalSession(useUserStore().getUserToken() || null)
 
+app.use(router)
 app.mount('#app')

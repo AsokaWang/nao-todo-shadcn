@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@nao-todo/shared/locales'
 import { Button } from '@/components/ui/button'
@@ -32,6 +32,17 @@ const emailInput = ref<InputRef>(null)
 
 const focus = (target: InputRef | null) => {
     target?.$el?.focus()
+}
+
+/**
+ * 服务端错误落焦（D-03）
+ * @description 请求在途时输入框 `disabled`，此间调用 focus 会被浏览器丢弃；
+ *              必须先解除 loading 并等一帧（DOM 恢复可聚焦）再落焦。
+ */
+const focusAfterLoading = async (target: InputRef | null) => {
+    loading.value = false
+    await nextTick()
+    focus(target)
 }
 
 const submit = async () => {
@@ -76,13 +87,13 @@ const submit = async () => {
         error.value = tApp(mapping.textKey)
         if (mapping.field === 'invite') {
             inviteInvalid.value = true
-            focus(inviteInput.value)
+            await focusAfterLoading(inviteInput.value)
         } else if (mapping.field === 'password') {
             passwordInvalid.value = true
-            focus(passwordInput.value)
+            await focusAfterLoading(passwordInput.value)
         } else if (mapping.field === 'email') {
             emailInvalid.value = true
-            focus(emailInput.value)
+            await focusAfterLoading(emailInput.value)
         }
     } finally {
         loading.value = false

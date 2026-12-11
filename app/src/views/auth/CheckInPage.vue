@@ -4,13 +4,19 @@ import { useRoute, useRouter } from 'vue-router'
 import { ShieldAlert } from 'lucide-vue-next'
 import { t } from '@nao-todo/shared/locales'
 import { unwrapError } from '@nao-todo/shared/utils/user-facing-go-error'
-import { getRequesterImpl } from '@nao-todo/shared/requester'
+import { resetAuthExpiryLatch } from '@nao-todo/shared/requester/auth-expiry'
+import { onSessionBoundary } from '@nao-todo/shared/requester/session-boundary'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import { useUserStore } from '@/stores/user'
 import { createAuthUseCase } from '@/lib/auth'
-import { checkInWithFallback, handleAuthExpired, type ProbeStatus } from '@/lib/session'
+import {
+    checkInWithFallback,
+    handleAuthExpired,
+    markSessionEstablished,
+    probeSessionToken
+} from '@/lib/session'
 import { bindLocalSession } from '@/lib/local-session'
 import { readRedirect } from '@/lib/navigation'
 import { tApp } from '@/locales/app-text'
@@ -21,24 +27,6 @@ const userStore = useUserStore()
 
 const status = ref<'verifying' | 'error'>('verifying')
 const error = ref('')
-
-const probeToken = async (): Promise<ProbeStatus> => {
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-        try {
-            const response = await getRequesterImpl().get('/user/profile')
-            const code = (response.data as { code?: number } | null)?.code
-            if (code === 10060) return 'valid'
-            if (code === 10041 || code === 10074) {
-                if (attempt === 1) return 'invalid'
-                continue
-            }
-            return 'network'
-        } catch {
-            if (attempt === 1) return 'network'
-        }
-    }
-    return 'network'
-}
 
 const verify = async () => {
     status.value = 'verifying'
@@ -54,10 +42,13 @@ const verify = async () => {
     const outcome = await checkInWithFallback({
         token,
         checkIn: (value) => useCase.checkIn(value),
-        probe: probeToken
+        probe: probeSessionToken
     })
 
     if (outcome.ok) {
+        resetAuthExpiryLatch()
+        onSessionBoundary()
+        markSessionEstablished()
         bindLocalSession(userStore.getUserToken())
         await router.replace(readRedirect(route) ?? '/tasks')
         return
