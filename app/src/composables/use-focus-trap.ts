@@ -76,7 +76,9 @@ export const useFocusTrap = (
     onUnmounted(() => {
         window.removeEventListener('keydown', onKeydown)
         const previous = previouslyFocused
-        if (previous && document.body.contains(previous)) {
+        // `document.body` 虽在文档中，但不是有意义的归还目标（弹窗打开瞬间触发行已被移除时
+        // activeElement 已退化为 BODY）⇒ 视同无触发元素，走兜底选择器（F2 归还）
+        if (previous && previous !== document.body && document.body.contains(previous)) {
             previous.focus()
             return
         }

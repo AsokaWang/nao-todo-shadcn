@@ -109,4 +109,20 @@ describe('ConflictDialog', () => {
         expect(document.activeElement).toBe(fallback)
         fallback.remove()
     })
+
+    it('打开时焦点已在 BODY（触发行已移除）⇒ 关闭后归还同步状态按钮（F2 归还）', async () => {
+        const fallback = document.createElement('button')
+        fallback.setAttribute('data-sync-status-trigger', '')
+        fallback.textContent = 'synced'
+        document.body.appendChild(fallback)
+        ;(document.activeElement as HTMLElement | null)?.blur?.()
+
+        const wrapper = mount(ConflictDialog, { attachTo: document.body })
+        await flush()
+        await wrapper.vm.$nextTick()
+
+        wrapper.unmount()
+        expect(document.activeElement).toBe(fallback)
+        fallback.remove()
+    })
 })
