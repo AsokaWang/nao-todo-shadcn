@@ -17,12 +17,12 @@ export const appMessages = {
     },
     'auth.signUp.emailTaken': { zh: '该邮箱已被注册', en: 'This email is already registered' },
     'auth.signUp.passwordInvalid': {
-        zh: '8–24 位，至少包含字母和数字',
-        en: '8–24 characters, with at least one letter and one digit'
+        zh: '8–24 个字符，至少包含字母和数字，不含空白；UTF-8 编码最多 72 字节',
+        en: '8–24 characters, at least one letter and one digit, no whitespace; at most 72 bytes in UTF-8'
     },
     'auth.passwordRuleHint': {
-        zh: '8–24 位，至少包含字母和数字',
-        en: '8–24 characters, with at least one letter and one digit'
+        zh: '8–24 个字符，至少包含字母和数字，不含空白；UTF-8 编码最多 72 字节',
+        en: '8–24 characters, at least one letter and one digit, no whitespace; at most 72 bytes in UTF-8'
     },
     'auth.signUp.networkFailed': {
         zh: '网络异常，请稍后重试',

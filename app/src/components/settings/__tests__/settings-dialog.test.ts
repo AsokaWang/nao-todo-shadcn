@@ -66,7 +66,8 @@ describe('SettingsDialog 改密（F2/F4/F5）', () => {
 
         const newPassword = wrapper.find('#settings-new-password')
         expect(newPassword.attributes('aria-describedby')).toContain('settings-new-password-hint')
-        expect(newPassword.attributes('maxlength')).toBe('24')
+        expect(newPassword.attributes('maxlength')).toBeUndefined()
+        expect(hint.text()).toContain('72')
 
         wrapper.unmount()
     })
@@ -96,9 +97,29 @@ describe('SettingsDialog 改密（F2/F4/F5）', () => {
         expect(putMock).not.toHaveBeenCalled()
         expect(wrapper.find('#settings-new-password-error').exists()).toBe(true)
 
-        await fillAndSubmit(wrapper, { newP: 'Abc def1234' })
+        await fillAndSubmit(wrapper, { newP: ['abcd', '1234'].join(' ') })
         expect(putMock).not.toHaveBeenCalled()
         expect(wrapper.find('#settings-new-password-error').exists()).toBe(true)
+
+        await fillAndSubmit(wrapper, { newP: `a1${'😀'.repeat(18)}` })
+        expect(Array.from(`a1${'😀'.repeat(18)}`)).toHaveLength(20)
+        expect(new TextEncoder().encode(`a1${'😀'.repeat(18)}`).byteLength).toBe(74)
+        expect(putMock).not.toHaveBeenCalled()
+        expect(wrapper.find('#settings-new-password-error').exists()).toBe(true)
+
+        wrapper.unmount()
+    })
+
+    it('F2：UTF-8 恰为 72 字节且其他规则合规时正常提交', async () => {
+        putMock.mockResolvedValueOnce({ data: { code: 10070, message: 'ok' } })
+        const wrapper = await mountDialog()
+        const atLimit = `a1${'😀'.repeat(17)}é`
+
+        expect(new TextEncoder().encode(atLimit).byteLength).toBe(72)
+        await fillAndSubmit(wrapper, { newP: atLimit })
+
+        expect(putMock).toHaveBeenCalledTimes(1)
+        expect(putMock.mock.calls[0][1].newPassword).toBe(atLimit)
 
         wrapper.unmount()
     })

@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { BookOpen, KeyRound, Languages, Monitor, Moon, Sun, X } from 'lucide-vue-next'
 import { getRequesterImpl } from '@nao-todo/shared/requester'
-import { USER_PASSWORD_REGEXP } from '@nao-todo/domain-identity'
+import { isValidNewPassword } from '@/lib/password'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -95,8 +95,8 @@ const changePassword = async () => {
         passwordError.value = tApp('settings.passwordMismatch')
         return
     }
-    // F2 用户流程：新口令与注册同规则（8–24 位、≥1 字母、≥1 数字、禁空白），违规在本地拦截
-    if (!USER_PASSWORD_REGEXP.test(newPassword.value)) {
+    // F2 用户流程：新口令与注册同规则，含 UTF-8 72 字节 bcrypt 上限
+    if (!isValidNewPassword(newPassword.value)) {
         newPasswordError.value = tApp('auth.passwordRuleHint')
         newPasswordInput.value?.$el?.focus()
         return
@@ -290,7 +290,6 @@ onMounted(() => {
                                 v-model="newPassword"
                                 type="password"
                                 autocomplete="new-password"
-                                maxlength="24"
                                 :aria-invalid="Boolean(newPasswordError)"
                                 :aria-describedby="newPasswordDescribedBy"
                                 :disabled="changing"
@@ -304,7 +303,6 @@ onMounted(() => {
                                 v-model="confirmPassword"
                                 type="password"
                                 autocomplete="new-password"
-                                maxlength="24"
                                 :disabled="changing"
                             />
                         </div>

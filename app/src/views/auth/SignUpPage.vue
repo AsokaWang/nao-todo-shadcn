@@ -2,7 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@nao-todo/shared/locales'
-import { USER_PASSWORD_REGEXP } from '@nao-todo/domain-identity'
+import { isValidNewPassword } from '@/lib/password'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -67,8 +67,8 @@ const submit = async () => {
         focus(passwordInput.value)
         return
     }
-    // D-1：设置新口令本地校验（8–24 位，至少 1 字母 + 1 数字，禁空白；与 domain 常量同源）
-    if (!USER_PASSWORD_REGEXP.test(password.value)) {
+    // 注册新口令遵循产品规则，含 UTF-8 72 字节 bcrypt 上限
+    if (!isValidNewPassword(password.value)) {
         error.value = tApp('auth.signUp.passwordInvalid')
         passwordInvalid.value = true
         focus(passwordInput.value)
@@ -169,7 +169,6 @@ const submit = async () => {
                 v-model="password"
                 type="password"
                 autocomplete="new-password"
-                maxlength="24"
                 :placeholder="t('auth.signUp.passwordPlaceholder')"
                 :aria-invalid="passwordInvalid"
                 aria-describedby="signup-password-hint"
@@ -188,7 +187,6 @@ const submit = async () => {
                 v-model="confirmPassword"
                 type="password"
                 autocomplete="new-password"
-                maxlength="24"
                 :placeholder="t('auth.signUp.confirmPassword')"
                 :disabled="loading"
                 required
