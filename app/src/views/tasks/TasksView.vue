@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
     ArrowUp,
@@ -27,7 +27,8 @@ import SyncStatusBar from '@/components/sync/SyncStatusBar.vue'
 import ConflictDialog from '@/components/sync/ConflictDialog.vue'
 import SettingsDialog from '@/components/settings/SettingsDialog.vue'
 import { useTaskStore } from '@/stores/tasks'
-import { createTaskUseCase, pullTasks, pushTasks } from '@/lib/tasks'
+import { createTaskUseCase, pushTasks } from '@/lib/tasks'
+import { pullWithRuntime, stopSyncRuntime } from '@/lib/sync-runtime'
 import { validateSession } from '@/lib/session'
 import { signOutSession } from '@/lib/signout'
 import { tApp } from '@/locales/app-text'
@@ -133,7 +134,8 @@ const load = async () => {
     try {
         const session = await validateSession()
         if (session === 'invalid') return
-        await pullTasks()
+        // D-2：首次加载走 syncService.start()（恢复冲突计数/镜像状态并启动自动刷新），后续加载仅拉取
+        await pullWithRuntime()
         const [result, listError] = await useCase.list({
             isDeleted: view.value === 'trash',
             limit: 100
@@ -279,6 +281,11 @@ const signOut = async () => {
 
 onMounted(() => {
     void load()
+})
+
+onUnmounted(() => {
+    // 登出/会话失效或离开受保护页 ⇒ 释放同步运行时（自动刷新定时器与事件监听）
+    stopSyncRuntime()
 })
 </script>
 

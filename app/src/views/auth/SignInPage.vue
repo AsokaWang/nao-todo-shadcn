@@ -140,6 +140,7 @@ onMounted(() => {
                     v-model="password"
                     :type="showPassword ? 'text' : 'password'"
                     autocomplete="current-password"
+                    maxlength="64"
                     :placeholder="t('auth.signIn.passwordPlaceholder')"
                     class="pr-11"
                     :aria-invalid="Boolean(error)"

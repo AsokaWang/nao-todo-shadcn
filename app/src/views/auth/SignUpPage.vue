@@ -2,6 +2,7 @@
 import { nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@nao-todo/shared/locales'
+import { USER_PASSWORD_REGEXP } from '@nao-todo/domain-identity'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -62,6 +63,13 @@ const submit = async () => {
     }
     if (password.value !== confirmPassword.value) {
         error.value = tApp('auth.signUp.passwordMismatch')
+        passwordInvalid.value = true
+        focus(passwordInput.value)
+        return
+    }
+    // D-1：设置新口令本地校验（8–24 位，至少 1 字母 + 1 数字，禁空白；与 domain 常量同源）
+    if (!USER_PASSWORD_REGEXP.test(password.value)) {
+        error.value = tApp('auth.signUp.passwordInvalid')
         passwordInvalid.value = true
         focus(passwordInput.value)
         return

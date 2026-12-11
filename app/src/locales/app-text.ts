@@ -17,8 +17,8 @@ export const appMessages = {
     },
     'auth.signUp.emailTaken': { zh: '该邮箱已被注册', en: 'This email is already registered' },
     'auth.signUp.passwordInvalid': {
-        zh: '密码格式有误，需要 8 至 24 位且包含字母与数字',
-        en: 'Password must be 8–24 characters and include letters and digits'
+        zh: '8–24 位，至少包含字母和数字',
+        en: '8–24 characters, with at least one letter and one digit'
     },
     'auth.signUp.networkFailed': {
         zh: '网络异常，请稍后重试',

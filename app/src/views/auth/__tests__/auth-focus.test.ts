@@ -16,6 +16,13 @@ vi.mock('@/lib/signup', async (importOriginal) => {
     }
 })
 
+// D-1：登录不再本地校验口令组成，服务端错误（10010/10012）走同一错误通道
+vi.mock('@/lib/auth', () => ({
+    createAuthUseCase: () => ({
+        signIn: vi.fn(async () => '账号或密码错误')
+    })
+}))
+
 const flush = async () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     await new Promise((resolve) => setTimeout(resolve, 0))
