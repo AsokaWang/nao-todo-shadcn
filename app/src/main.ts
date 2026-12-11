@@ -7,6 +7,7 @@ import App from './App.vue'
 import { env } from './env'
 import { useUserStore } from './stores/user'
 import { handleAuthExpired } from './lib/session'
+import { bindLocalSession } from './lib/local-session'
 import './assets/tailwind.css'
 
 const pinia = createPinia()
@@ -18,5 +19,7 @@ initRequester({
     getAuthToken: () => useUserStore().getUserToken() || null,
     onAuthExpired: () => handleAuthExpired(router)
 })
+
+bindLocalSession(useUserStore().getUserToken() || null)
 
 app.mount('#app')

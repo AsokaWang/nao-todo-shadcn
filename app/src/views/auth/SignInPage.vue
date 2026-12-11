@@ -17,6 +17,7 @@ import { Alert } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import { useUserStore } from '@/stores/user'
 import { createAuthUseCase } from '@/lib/auth'
+import { bindLocalSession } from '@/lib/local-session'
 import { authRedirectQuery, goAfterAuth } from '@/lib/navigation'
 import { tApp } from '@/locales/app-text'
 
@@ -68,7 +69,11 @@ const submit = async () => {
             return
         }
         clearSessionEndReason()
+        bindLocalSession(userStore.getUserToken())
         await goAfterAuth(router, route)
+    } catch (err) {
+        error.value = unwrapError(err as Error)
+        if (!error.value) error.value = tApp('auth.networkFailed')
     } finally {
         loading.value = false
     }

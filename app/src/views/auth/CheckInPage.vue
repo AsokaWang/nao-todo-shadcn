@@ -4,12 +4,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { ShieldAlert } from 'lucide-vue-next'
 import { t } from '@nao-todo/shared/locales'
 import { unwrapError } from '@nao-todo/shared/utils/user-facing-go-error'
+import { getRequesterImpl } from '@nao-todo/shared/requester'
 import { Button } from '@/components/ui/button'
 import { Alert } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import { useUserStore } from '@/stores/user'
 import { createAuthUseCase } from '@/lib/auth'
-import { goAfterAuth } from '@/lib/navigation'
+import { checkInWithFallback, handleAuthExpired, type ProbeStatus } from '@/lib/session'
+import { bindLocalSession } from '@/lib/local-session'
+import { readRedirect } from '@/lib/navigation'
 import { tApp } from '@/locales/app-text'
 
 const route = useRoute()
@@ -18,6 +21,24 @@ const userStore = useUserStore()
 
 const status = ref<'verifying' | 'error'>('verifying')
 const error = ref('')
+
+const probeToken = async (): Promise<ProbeStatus> => {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+            const response = await getRequesterImpl().get('/user/profile')
+            const code = (response.data as { code?: number } | null)?.code
+            if (code === 10060) return 'valid'
+            if (code === 10041 || code === 10074) {
+                if (attempt === 1) return 'invalid'
+                continue
+            }
+            return 'network'
+        } catch {
+            if (attempt === 1) return 'network'
+        }
+    }
+    return 'network'
+}
 
 const verify = async () => {
     status.value = 'verifying'
@@ -28,14 +49,31 @@ const verify = async () => {
         error.value = tApp('auth.checkIn.missingCredential')
         return
     }
+
     const useCase = createAuthUseCase(userStore)
-    const checkInError = await useCase.checkIn(token)
-    if (checkInError) {
-        status.value = 'error'
-        error.value = unwrapError(checkInError)
+    const outcome = await checkInWithFallback({
+        token,
+        checkIn: (value) => useCase.checkIn(value),
+        probe: probeToken
+    })
+
+    if (outcome.ok) {
+        bindLocalSession(userStore.getUserToken())
+        await router.replace(readRedirect(route) ?? '/tasks')
         return
     }
-    await goAfterAuth(router, route)
+
+    if (outcome.expired) {
+        handleAuthExpired(router)
+        await router.replace({
+            name: 'auth-signin',
+            query: { redirect: readRedirect(route) ?? '/tasks' }
+        })
+        return
+    }
+
+    status.value = 'error'
+    error.value = tApp('auth.networkFailed')
 }
 
 onMounted(() => {
@@ -59,9 +97,15 @@ onMounted(() => {
                 <p class="text-sm text-muted-foreground">{{ error }}</p>
             </div>
             <Alert variant="error" role="alert">{{ error }}</Alert>
-            <Button class="w-full" @click="router.replace({ name: 'auth-signin' })">
-                {{ tApp('auth.checkIn.backToSignIn') }}
-            </Button>
+            <div class="flex w-full gap-2">
+                <Button class="flex-1" variant="outline" @click="verify">重试</Button>
+                <Button
+                    class="flex-1"
+                    @click="router.replace({ name: 'auth-signin' })"
+                >
+                    {{ tApp('auth.checkIn.backToSignIn') }}
+                </Button>
+            </div>
         </template>
     </div>
 </template>

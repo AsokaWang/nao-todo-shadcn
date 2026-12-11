@@ -8,7 +8,7 @@ export const readRedirect = (route: RouteLocationNormalized): string | null => {
 }
 
 export const goAfterAuth = async (router: Router, route: RouteLocationNormalized) => {
-    await router.replace(readRedirect(route) ?? '/')
+    await router.replace(readRedirect(route) ?? '/tasks')
 }
 
 export const authRedirectQuery = (route: RouteLocationNormalized) => {

@@ -33,6 +33,36 @@ importers:
         specifier: 5.2.0
         version: 5.2.0(@vue/compiler-sfc@3.5.47)(esbuild@0.27.7)(pinia@3.0.4(typescript@5.9.3)(vue@3.5.46(typescript@5.9.3)))(rollup@4.70.2)(vite@7.3.1(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))(vue@3.5.46(typescript@5.9.3))
     devDependencies:
+      '@nao-todo/domain-base':
+        specifier: workspace:*
+        version: link:packages/domain-base
+      '@nao-todo/domain-built-in-project':
+        specifier: workspace:*
+        version: link:packages/domain-built-in-project
+      '@nao-todo/domain-identity':
+        specifier: workspace:*
+        version: link:packages/domain-identity
+      '@nao-todo/domain-pomodoro':
+        specifier: workspace:*
+        version: link:packages/domain-pomodoro
+      '@nao-todo/domain-project':
+        specifier: workspace:*
+        version: link:packages/domain-project
+      '@nao-todo/domain-tag':
+        specifier: workspace:*
+        version: link:packages/domain-tag
+      '@nao-todo/domain-task':
+        specifier: workspace:*
+        version: link:packages/domain-task
+      '@nao-todo/infrastructure':
+        specifier: workspace:*
+        version: link:packages/infrastructure
+      '@nao-todo/kernel':
+        specifier: workspace:*
+        version: link:packages/kernel
+      '@nao-todo/shared':
+        specifier: workspace:*
+        version: link:packages/shared
       '@tailwindcss/vite':
         specifier: 4.3.5
         version: 4.3.5(vite@7.3.1(@types/node@24.19.5)(jiti@2.7.0)(lightningcss@1.33.0)(yaml@2.9.1))

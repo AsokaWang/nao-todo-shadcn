@@ -30,6 +30,10 @@ const messages = {
         zh: '网络异常，请稍后重试',
         en: 'Network error. Please try again later.'
     },
+    'auth.networkFailed': {
+        zh: '网络异常，请稍后重试',
+        en: 'Network error. Please try again later.'
+    },
     'auth.signUp.passwordMismatch': {
         zh: '两次输入的密码不一致',
         en: 'Passwords do not match'
@@ -52,7 +56,8 @@ const messages = {
         zh: '一个简洁的待办任务管理平台',
         en: 'A simple todo task manager'
     },
-    'auth.signOut': { zh: '退出登录', en: 'Sign out' }
+    'auth.signOut': { zh: '退出登录', en: 'Sign out' },
+    'tasks.restore': { zh: '恢复', en: 'Restore' }
 } as const
 
 export type AppTextKey = keyof typeof messages

@@ -6,8 +6,12 @@ const router = createRouter({
     routes: [
         {
             path: '/',
-            name: 'home',
-            component: () => import('@/views/home/HomeView.vue'),
+            redirect: '/tasks'
+        },
+        {
+            path: '/tasks',
+            name: 'tasks',
+            component: () => import('@/views/tasks/TasksView.vue'),
             meta: { requiresAuth: true }
         },
         {
