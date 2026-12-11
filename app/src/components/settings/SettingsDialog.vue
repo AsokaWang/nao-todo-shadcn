@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { BookOpen, KeyRound, Languages, Monitor, Moon, Sun, X } from 'lucide-vue-next'
 import { getRequesterImpl } from '@nao-todo/shared/requester'
+import { USER_PASSWORD_REGEXP } from '@nao-todo/domain-identity'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -33,11 +34,23 @@ const confirmPassword = ref('')
 const changing = ref(false)
 const passwordError = ref('')
 const passwordSuccess = ref('')
+// F4：10073 → 新密码字段、10075「密码错误」→ 当前密码字段（字段级错误 + aria 关联 + 落焦）
+const oldPasswordError = ref('')
+const newPasswordError = ref('')
+const newPasswordDescribedBy = computed(() =>
+    newPasswordError.value
+        ? 'settings-new-password-hint settings-new-password-error'
+        : 'settings-new-password-hint'
+)
 const profileEmail = ref('')
 const profileNickname = ref('')
 const profileLoading = ref(true)
 const profileError = ref('')
 const dialogRef = ref<HTMLElement | null>(null)
+
+type InputRef = { $el?: HTMLElement } | null
+const oldPasswordInput = ref<InputRef>(null)
+const newPasswordInput = ref<InputRef>(null)
 
 const themes: { value: ThemePreference; labelKey: 'settings.theme.light' | 'settings.theme.dark' | 'settings.theme.system'; icon: typeof Sun }[] = [
     { value: 'light', labelKey: 'settings.theme.light', icon: Sun },
@@ -76,11 +89,20 @@ const loadProfile = async () => {
 const changePassword = async () => {
     passwordError.value = ''
     passwordSuccess.value = ''
+    oldPasswordError.value = ''
+    newPasswordError.value = ''
     if (newPassword.value !== confirmPassword.value) {
         passwordError.value = tApp('settings.passwordMismatch')
         return
     }
+    // F2 用户流程：新口令与注册同规则（8–24 位、≥1 字母、≥1 数字、禁空白），违规在本地拦截
+    if (!USER_PASSWORD_REGEXP.test(newPassword.value)) {
+        newPasswordError.value = tApp('auth.passwordRuleHint')
+        newPasswordInput.value?.$el?.focus()
+        return
+    }
     changing.value = true
+    let focusTarget: InputRef = null
     try {
         const response = await getRequesterImpl().put(
             '/user/password',
@@ -98,8 +120,13 @@ const changePassword = async () => {
             return
         }
         if (data?.code === 10075) {
-            passwordError.value =
-                isOldPasswordMismatch(data.message) ? tApp('settings.passwordWrong') : tApp('settings.passwordFailed')
+            // 按 service message 区分：密码错误 → 当前密码字段；其它 → 表单级「修改失败」
+            if (isOldPasswordMismatch(data.message)) {
+                oldPasswordError.value = tApp('settings.passwordWrong')
+                focusTarget = oldPasswordInput.value
+            } else {
+                passwordError.value = tApp('settings.passwordFailed')
+            }
             return
         }
         if (data?.code === 10071) {
@@ -107,7 +134,8 @@ const changePassword = async () => {
             return
         }
         if (data?.code === 10073) {
-            passwordError.value = tApp('settings.passwordInvalid')
+            newPasswordError.value = tApp('auth.passwordRuleHint')
+            focusTarget = newPasswordInput.value
             return
         }
         if (data?.code === 10041) {
@@ -119,6 +147,12 @@ const changePassword = async () => {
         passwordError.value = tApp('settings.networkFailed')
     } finally {
         changing.value = false
+        // 请求在途时输入框 disabled，focus 会被丢弃 ⇒ 解除后等一帧再落焦
+        if (focusTarget) {
+            const target = focusTarget
+            await nextTick()
+            target?.$el?.focus()
+        }
     }
 }
 
@@ -229,21 +263,38 @@ onMounted(() => {
                         <Label for="settings-old-password">{{ tApp('settings.oldPassword') }}</Label>
                         <Input
                             id="settings-old-password"
+                            ref="oldPasswordInput"
                             v-model="oldPassword"
                             type="password"
                             autocomplete="current-password"
+                            :aria-invalid="Boolean(oldPasswordError)"
+                            :aria-describedby="oldPasswordError ? 'settings-old-password-error' : undefined"
                             :disabled="changing"
+                            @input="oldPasswordError = ''"
                         />
+                        <p
+                            v-if="oldPasswordError"
+                            id="settings-old-password-error"
+                            class="text-xs text-destructive"
+                            role="alert"
+                        >
+                            {{ oldPasswordError }}
+                        </p>
                     </div>
                     <div class="grid gap-3 sm:grid-cols-2">
                         <div class="space-y-1">
                             <Label for="settings-new-password">{{ tApp('settings.newPassword') }}</Label>
                             <Input
                                 id="settings-new-password"
+                                ref="newPasswordInput"
                                 v-model="newPassword"
                                 type="password"
                                 autocomplete="new-password"
+                                maxlength="24"
+                                :aria-invalid="Boolean(newPasswordError)"
+                                :aria-describedby="newPasswordDescribedBy"
                                 :disabled="changing"
+                                @input="newPasswordError = ''"
                             />
                         </div>
                         <div class="space-y-1">
@@ -253,10 +304,22 @@ onMounted(() => {
                                 v-model="confirmPassword"
                                 type="password"
                                 autocomplete="new-password"
+                                maxlength="24"
                                 :disabled="changing"
                             />
                         </div>
                     </div>
+                    <p id="settings-new-password-hint" class="text-xs text-muted-foreground">
+                        {{ tApp('auth.passwordRuleHint') }}
+                    </p>
+                    <p
+                        v-if="newPasswordError"
+                        id="settings-new-password-error"
+                        class="text-xs text-destructive"
+                        role="alert"
+                    >
+                        {{ newPasswordError }}
+                    </p>
                     <Button
                         type="button"
                         :disabled="changing"

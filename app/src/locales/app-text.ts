@@ -20,6 +20,10 @@ export const appMessages = {
         zh: '8–24 位，至少包含字母和数字',
         en: '8–24 characters, with at least one letter and one digit'
     },
+    'auth.passwordRuleHint': {
+        zh: '8–24 位，至少包含字母和数字',
+        en: '8–24 characters, with at least one letter and one digit'
+    },
     'auth.signUp.networkFailed': {
         zh: '网络异常，请稍后重试',
         en: 'Network error. Please try again later.'
@@ -164,7 +168,6 @@ export const appMessages = {
         en: 'Password updated. This device stays signed in.'
     },
     'settings.passwordWrong': { zh: '当前密码不正确', en: 'Current password is incorrect' },
-    'settings.passwordInvalid': { zh: '新密码不符合规则', en: 'New password does not meet the rules' },
     'settings.passwordFailed': { zh: '修改失败，请稍后重试', en: 'Update failed. Please try again.' },
     'settings.networkFailed': { zh: '网络异常，请稍后重试', en: 'Network error. Please try again later.' },
     'settings.about': { zh: '关于', en: 'About' },

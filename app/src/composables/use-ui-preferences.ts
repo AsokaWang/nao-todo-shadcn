@@ -1,10 +1,12 @@
 import { ref } from 'vue'
+import { UI_LOCALE_KEY, UI_THEME_KEY } from '@nao-todo/shared/constants/storage-keys'
 import { getLocale, setLocale, type SupportedLocale } from '@nao-todo/shared/locales'
 
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-const THEME_KEY = 'NAO_UI_THEME'
-const LOCALE_KEY = 'NAO_UI_LOCALE'
+// 设备级键的单一真源（与登出清库白名单共用，禁止在此另起字面量）
+const THEME_KEY = UI_THEME_KEY
+const LOCALE_KEY = UI_LOCALE_KEY
 
 const readTheme = (): ThemePreference => {
     const value = localStorage.getItem(THEME_KEY)

@@ -1,13 +1,13 @@
 import {
-    LANGUAGE_KEY,
-    THEME_MODE_KEY,
     USER_JWT_LOCALSTORAGE_KEY,
     USER_PROFILE_CACHE_KEY
 } from '@nao-todo/domain-identity'
 import {
     PLAINTEXT_NOTICE_ACK_KEY,
     REMINDER_NOTICE_ACK_KEY,
-    REMINDER_NOTIFY_UNSUPPORTED_KEY
+    REMINDER_NOTIFY_UNSUPPORTED_KEY,
+    UI_LOCALE_KEY,
+    UI_THEME_KEY
 } from '@nao-todo/shared/constants/storage-keys'
 import { REMINDER_SETTINGS_STORAGE_KEY } from '@nao-todo/shared/reminder'
 import {
@@ -35,10 +35,10 @@ import {
 export const DEVICE_LEVEL_STORAGE_KEYS: readonly string[] = [
     // 设备 ID（DEF-14 实测依据：误清 ⇒ 设备漂移 + 服务端「同设备覆盖旧会话」失效 ⇒ user_sessions 膨胀）
     'nao.deviceId',
-    // 主题
-    THEME_MODE_KEY,
-    // 语言
-    LANGUAGE_KEY,
+    // 主题（P0-A5/G4：设备级偏好，登出/切换账号必须保留；键为 use-ui-preferences 实际写入的 UI_THEME_KEY）
+    UI_THEME_KEY,
+    // 语言（同上，UI_LOCALE_KEY）
+    UI_LOCALE_KEY,
     // 雪花 Epoch（设备级配置）
     SNOWFLAKE_EPOCH_KEY,
     // 雪花机器位（设备级持久随机数）

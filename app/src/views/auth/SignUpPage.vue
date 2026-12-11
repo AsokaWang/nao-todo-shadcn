@@ -172,9 +172,13 @@ const submit = async () => {
                 maxlength="24"
                 :placeholder="t('auth.signUp.passwordPlaceholder')"
                 :aria-invalid="passwordInvalid"
+                aria-describedby="signup-password-hint"
                 :disabled="loading"
                 required
             />
+            <p id="signup-password-hint" class="text-xs text-muted-foreground">
+                {{ tApp('auth.passwordRuleHint') }}
+            </p>
         </div>
 
         <div class="space-y-2">

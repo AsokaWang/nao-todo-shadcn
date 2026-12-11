@@ -25,3 +25,17 @@ export const REMINDER_NOTICE_ACK_KEY = 'REMINDER_NOTICE_ACK'
  *              （能力属本浏览器，不是账号属性）。幂等：已有标记不重复写。
  */
 export const REMINDER_NOTIFY_UNSUPPORTED_KEY = 'REMINDER_NOTIFY_UNSUPPORTED'
+
+/**
+ * Web 端主题偏好（设备级）
+ * @description `apps/web` 的 `use-ui-preferences` 写入、`infrastructure` 的登出清库白名单保留；
+ *              必须保持同一字面量（漂移 ⇒ 登出后被清 ⇒ 主题回退 system，P0-A5/G4 不满足）。
+ *              单一真源在此，禁止在消费方另起字面量。
+ */
+export const UI_THEME_KEY = 'NAO_UI_THEME'
+
+/**
+ * Web 端语言偏好（设备级）
+ * @description 同 `UI_THEME_KEY`：`use-ui-preferences` 写入、登出清库白名单保留。
+ */
+export const UI_LOCALE_KEY = 'NAO_UI_LOCALE'
