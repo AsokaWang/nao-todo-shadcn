@@ -1,0 +1,75 @@
+/**
+ * 焦点闭环（F2 / P0）：弹窗通用焦点管理
+ * @description 打开时把焦点移入弹窗首个可操作元素；Tab / Shift+Tab 在弹窗内循环；
+ *              Esc 触发关闭；卸载时把焦点归还给打开前的触发元素。
+ *              背景页不设 inert（改动面过大），以 keydown 拦截实现等效 trap。
+ *              覆盖 ConflictDialog / SettingsDialog / 登出确认框，保证三处行为一致。
+ */
+import { nextTick, onMounted, onUnmounted, type Ref } from 'vue'
+
+/** 弹窗内可聚焦元素（`tabindex="-1"` 的容器不在内） */
+const FOCUSABLE_SELECTOR =
+    'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+export interface FocusTrapOptions {
+    /** Esc 触发（通常为 emit('close')） */
+    onClose?: () => void
+}
+
+export const useFocusTrap = (
+    root: Ref<HTMLElement | null>,
+    options: FocusTrapOptions = {}
+): void => {
+    let previouslyFocused: HTMLElement | null = null
+
+    const focusables = (): HTMLElement[] => {
+        if (!root.value) return []
+        return Array.from(root.value.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR))
+    }
+
+    const onKeydown = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape') {
+            options.onClose?.()
+            return
+        }
+        if (event.key !== 'Tab') return
+        const element = root.value
+        if (!element) return
+        const nodes = focusables()
+        if (nodes.length === 0) {
+            event.preventDefault()
+            element.focus()
+            return
+        }
+        const first = nodes[0]
+        const last = nodes[nodes.length - 1]
+        const active = document.activeElement instanceof HTMLElement ? document.activeElement : null
+        if (!active || !element.contains(active)) {
+            event.preventDefault()
+            ;(event.shiftKey ? last : first).focus()
+            return
+        }
+        if (event.shiftKey && active === first) {
+            event.preventDefault()
+            last.focus()
+        } else if (!event.shiftKey && active === last) {
+            event.preventDefault()
+            first.focus()
+        }
+    }
+
+    onMounted(async () => {
+        previouslyFocused =
+            document.activeElement instanceof HTMLElement ? document.activeElement : null
+        window.addEventListener('keydown', onKeydown)
+        await nextTick()
+        // 打开即聚焦首个可操作元素（无则聚焦容器，容器需 tabindex="-1"）
+        const nodes = focusables()
+        ;(nodes[0] ?? root.value)?.focus()
+    })
+
+    onUnmounted(() => {
+        window.removeEventListener('keydown', onKeydown)
+        previouslyFocused?.focus?.()
+    })
+}

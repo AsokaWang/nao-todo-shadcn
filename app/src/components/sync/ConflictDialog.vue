@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { AlertTriangle, X } from 'lucide-vue-next'
 import {
     listConflicts,
@@ -14,13 +14,17 @@ import { Alert } from '@/components/ui/alert'
 import { Spinner } from '@/components/ui/spinner'
 import { tApp } from '@/locales/app-text'
 import { formatDateTime } from '@/lib/datetime'
+import { useFocusTrap } from '@/composables/use-focus-trap'
 
 const emit = defineEmits<{ (event: 'close'): void }>()
 
 const items = ref<ConflictListItem[]>([])
 const loading = ref(true)
 const error = ref('')
+const notice = ref('')
 const resolvingId = ref<string | null>(null)
+const dialogRef = ref<HTMLElement | null>(null)
+useFocusTrap(dialogRef, { onClose: () => emit('close') })
 
 const tableLabels: Record<string, Parameters<typeof tApp>[0]> = {
     tasks: 'conflict.table.tasks',
@@ -39,7 +43,8 @@ const load = async () => {
         const result = await listConflicts(userId)
         items.value = result.items
         syncStatus.setConflictCount(result.items.length)
-        if (result.items.length === 0) emit('close')
+        // D-3：自动销账提示需可见，条目清空后保留弹窗由用户关闭
+        if (result.items.length === 0 && !notice.value) emit('close')
     } catch (err) {
         error.value = err instanceof Error ? err.message : tApp('conflict.loadFailed')
     } finally {
@@ -71,6 +76,7 @@ const keepServer = async (item: ConflictListItem) => {
     if (resolvingId.value) return
     resolvingId.value = item.id
     error.value = ''
+    notice.value = ''
     try {
         const result = await resolveConflictKeepServer(
             localSession.getCurrentUserId() ?? '',
@@ -81,23 +87,15 @@ const keepServer = async (item: ConflictListItem) => {
             error.value = tApp('conflict.keepServerFailed')
             return
         }
+        if (result.autoResolved) notice.value = tApp('conflict.autoResolved')
         await load()
     } finally {
         resolvingId.value = null
     }
 }
 
-const onKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') emit('close')
-}
-
 onMounted(() => {
     void load()
-    window.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-    window.removeEventListener('keydown', onKeydown)
 })
 </script>
 
@@ -109,7 +107,11 @@ onUnmounted(() => {
         aria-labelledby="conflict-dialog-title"
         @click.self="emit('close')"
     >
-        <section class="w-full max-w-xl rounded-lg border bg-card p-4 shadow-[0_16px_40px_rgb(0_0_0/16%)]">
+        <section
+            ref="dialogRef"
+            tabindex="-1"
+            class="w-full max-w-xl rounded-lg border bg-card p-4 shadow-[0_16px_40px_rgb(0_0_0/16%)] focus:outline-none"
+        >
             <header class="flex items-start justify-between gap-3">
                 <div>
                     <h2 id="conflict-dialog-title" class="text-base font-semibold">
@@ -125,6 +127,7 @@ onUnmounted(() => {
             </header>
 
             <Alert v-if="error" variant="error" role="alert" class="mt-3">{{ error }}</Alert>
+            <Alert v-if="notice" role="status" class="mt-3">{{ notice }}</Alert>
 
             <div v-if="loading" class="flex justify-center py-10">
                 <Spinner class="size-6" />

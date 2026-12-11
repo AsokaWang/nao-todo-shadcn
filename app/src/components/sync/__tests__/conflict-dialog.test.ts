@@ -34,6 +34,10 @@ import ConflictDialog from '@/components/sync/ConflictDialog.vue'
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 
+const pressTab = (shiftKey = false) => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true }))
+}
+
 describe('ConflictDialog', () => {
     it('renders without CJK in English mode', async () => {
         locale.value = 'en-US'
@@ -53,5 +57,36 @@ describe('ConflictDialog', () => {
         expect(wrapper.text()).toContain('采用云端')
         expect(wrapper.text()).toContain('name')
         expect(wrapper.text()).toContain('稍后处理')
+    })
+    it('打开即聚焦弹窗内元素，Tab/Shift+Tab 闭环，卸载后焦点还原（F2）', async () => {
+        const trigger = document.createElement('button')
+        trigger.textContent = 'open'
+        document.body.appendChild(trigger)
+        trigger.focus()
+
+        const wrapper = mount(ConflictDialog, { attachTo: document.body })
+        await flush()
+        await wrapper.vm.$nextTick()
+
+        const dialog = wrapper.find('[role="dialog"]')
+        const focusable = Array.from(
+            dialog.element.querySelectorAll<HTMLElement>('button:not([disabled])')
+        )
+        expect(focusable.length).toBeGreaterThan(0)
+        expect(dialog.element.contains(document.activeElement)).toBe(true)
+
+        // 末位 Tab ⇒ 回绕到首位
+        focusable[focusable.length - 1].focus()
+        pressTab()
+        expect(document.activeElement).toBe(focusable[0])
+
+        // 首位 Shift+Tab ⇒ 回绕到末位
+        focusable[0].focus()
+        pressTab(true)
+        expect(document.activeElement).toBe(focusable[focusable.length - 1])
+
+        wrapper.unmount()
+        expect(document.activeElement).toBe(trigger)
+        trigger.remove()
     })
 })

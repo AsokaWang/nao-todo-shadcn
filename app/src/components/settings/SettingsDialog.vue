@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { BookOpen, KeyRound, Languages, Monitor, Moon, Sun, X } from 'lucide-vue-next'
 import { getRequesterImpl } from '@nao-todo/shared/requester'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import { useUserStore } from '@/stores/user'
 import { isOldPasswordMismatch } from '@/lib/password'
 import { tApp } from '@/locales/app-text'
 import { formatDateTime } from '@/lib/datetime'
+import { useFocusTrap } from '@/composables/use-focus-trap'
 import {
     themePreference,
     localePreference,
@@ -36,6 +37,7 @@ const profileEmail = ref('')
 const profileNickname = ref('')
 const profileLoading = ref(true)
 const profileError = ref('')
+const dialogRef = ref<HTMLElement | null>(null)
 
 const themes: { value: ThemePreference; labelKey: 'settings.theme.light' | 'settings.theme.dark' | 'settings.theme.system'; icon: typeof Sun }[] = [
     { value: 'light', labelKey: 'settings.theme.light', icon: Sun },
@@ -120,15 +122,11 @@ const changePassword = async () => {
     }
 }
 
-const onKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') emit('close')
-}
+useFocusTrap(dialogRef, { onClose: () => emit('close') })
 
 onMounted(() => {
-    window.addEventListener('keydown', onKeydown)
     void loadProfile()
 })
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -139,7 +137,11 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         aria-labelledby="settings-dialog-title"
         @click.self="emit('close')"
     >
-        <section class="max-h-[85vh] w-full max-w-lg overflow-auto rounded-lg border bg-card p-5 shadow-[0_16px_40px_rgb(0_0_0/16%)]">
+        <section
+            ref="dialogRef"
+            tabindex="-1"
+            class="max-h-[85vh] w-full max-w-lg overflow-auto rounded-lg border bg-card p-5 shadow-[0_16px_40px_rgb(0_0_0/16%)] focus:outline-none"
+        >
             <header class="flex items-start justify-between">
                 <h2 id="settings-dialog-title" class="text-base font-semibold">{{ tApp('settings.title') }}</h2>
                 <Button variant="ghost" size="icon" :aria-label="tApp('conflict.close')" @click="emit('close')">

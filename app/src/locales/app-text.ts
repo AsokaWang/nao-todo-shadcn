@@ -62,6 +62,13 @@ export const appMessages = {
     'tasks.empty.active': { zh: '还没有任务', en: 'No tasks yet' },
     'tasks.addFirst': { zh: '添加第一条', en: 'Add the first task' },
     'tasks.nameRequired': { zh: '任务名称不能为空', en: 'Task name is required' },
+    'tasks.signOutConfirm.title': { zh: '退出登录', en: 'Sign out' },
+    'tasks.signOutConfirm.message': {
+        zh: '登出会清除本地数据，未同步的改动可能丢失。',
+        en: 'Signing out clears local data; unsynced changes may be lost.'
+    },
+    'tasks.signOutConfirm.confirm': { zh: '退出登录', en: 'Sign out' },
+    'tasks.signOutConfirm.cancel': { zh: '取消', en: 'Cancel' },
     'tasks.priority': { zh: '优先级', en: 'Priority' },
     'tasks.priority.urgent': { zh: '紧急', en: 'Urgent' },
     'tasks.priority.high': { zh: '高', en: 'High' },
@@ -112,6 +119,10 @@ export const appMessages = {
     'conflict.keepServerFailed': {
         zh: '采用云端失败，请稍后重试',
         en: 'Failed to use cloud version. Try again.'
+    },
+    'conflict.autoResolved': {
+        zh: '该冲突已在本地更新中解决，已从列表移除',
+        en: 'This conflict was already resolved by your local update and has been removed.'
     },
     'conflict.table.tasks': { zh: '任务', en: 'Task' },
     'conflict.table.projects': { zh: '清单', en: 'List' },

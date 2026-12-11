@@ -26,6 +26,7 @@ import { Spinner } from '@/components/ui/spinner'
 import SyncStatusBar from '@/components/sync/SyncStatusBar.vue'
 import ConflictDialog from '@/components/sync/ConflictDialog.vue'
 import SettingsDialog from '@/components/settings/SettingsDialog.vue'
+import ConfirmDialog from '@/components/ui/confirm-dialog.vue'
 import { useTaskStore } from '@/stores/tasks'
 import { createTaskUseCase, pushTasks } from '@/lib/tasks'
 import { pullWithRuntime, stopSyncRuntime } from '@/lib/sync-runtime'
@@ -43,6 +44,7 @@ const loading = ref(true)
 const error = ref('')
 const creating = ref(false)
 const signingOut = ref(false)
+const signOutConfirmOpen = ref(false)
 const conflictsOpen = ref(false)
 const settingsOpen = ref(false)
 const newName = ref('')
@@ -261,6 +263,11 @@ const restoreTask = async (id: string) => {
     void pushTasks()
 }
 
+const confirmSignOut = () => {
+    signOutConfirmOpen.value = false
+    void signOut()
+}
+
 const signOut = async () => {
     if (signingOut.value) return
     signingOut.value = true
@@ -349,7 +356,7 @@ onUnmounted(() => {
                             size="sm"
                             :disabled="signingOut"
                             :aria-busy="signingOut"
-                            @click="signOut"
+                            @click="signOutConfirmOpen = true"
                         >
                             <Spinner v-if="signingOut" />
                             <LogOut v-else class="size-4" aria-hidden="true" />
@@ -584,5 +591,15 @@ onUnmounted(() => {
         </div>
         <ConflictDialog v-if="conflictsOpen" @close="conflictsOpen = false" />
         <SettingsDialog v-if="settingsOpen" @close="settingsOpen = false" />
+        <ConfirmDialog
+            v-if="signOutConfirmOpen"
+            :title="tApp('tasks.signOutConfirm.title')"
+            :message="tApp('tasks.signOutConfirm.message')"
+            :confirm-label="tApp('tasks.signOutConfirm.confirm')"
+            :cancel-label="tApp('tasks.signOutConfirm.cancel')"
+            :busy="signingOut"
+            @cancel="signOutConfirmOpen = false"
+            @confirm="confirmSignOut"
+        />
     </main>
 </template>

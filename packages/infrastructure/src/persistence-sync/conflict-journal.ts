@@ -17,6 +17,7 @@ import {
 import { localSession } from '../persistence-local/session/local-session'
 import { isAbsentStamp } from '../persistence-local/utils'
 import { findConflictEntity } from './conflict-entity-registry'
+import { isConflictSnapshotExpired } from './snapshot-expiry'
 import { recordRemoteWriteAudit } from './audit-log'
 import { SNAPSHOT_TEXT_LIMIT, truncateSnapshotValues } from './text-snapshot'
 import { captureFieldBase } from './field-base'
@@ -403,6 +404,11 @@ export interface ConflictResolutionResult {
      * @description 旧服务端回执无 `serverCurrent` ⇒ 本次无法真写回 ⇒ 不得 `ok:true` 假装已生效
      */
     pendingNextSync?: true
+    /**
+     * 自动销账（D-3）：命中快照过期且本地已胜出重推 ⇒ 冲突已在本地更新中解决，条目已清除
+     * @description UI 据此给出明确文案，而非「失败/请稍后重试」（重试不会成功）
+     */
+    autoResolved?: true
     /** 失败原因码（UI 映射为用户可读文案；不裸露内部术语） */
     error?:
         | 'pending-next-sync'
@@ -602,12 +608,25 @@ export const resolveConflictKeepServer = async (
                 ? currentRecord.syncedServerUpdatedAt
                 : undefined
         // 例外④：快照已过期 ⇒ base 只前进不回退（不得用旧快照覆盖本地）
-        if (
-            serverUpdatedAt &&
-            currentBase &&
-            (Date.parse(currentBase) || 0) > (Date.parse(serverUpdatedAt) || 0)
-        ) {
-            return { ok: false, remaining: before, error: 'snapshot-expired' }
+        if (isConflictSnapshotExpired(currentBase, serverUpdatedAt)) {
+            // D-3：base 已前进 ⇒ 该实体随后已有更新的同步结果（本地胜出重推成功，或已拉取应用云端新版本）。
+            //   此时「采用云端」没有可写回的旧快照，且云端与本地已一致 ⇒ 冲突自然消解，自动销账，
+            //   ⛔ 不再以「采用云端失败」误报。仍有待推送改动（重推在途）时保留条目，交下一次同步裁决。
+            if (queued) {
+                return {
+                    ok: false,
+                    remaining: before,
+                    pendingNextSync: true,
+                    error: 'pending-next-sync'
+                }
+            }
+            await localDatabase.meta.put({
+                id: conflictJournalId(userId),
+                conflictJournal: cleared,
+                ...(evictedCount === undefined ? {} : { conflictJournalEvictedCount: evictedCount })
+            } satisfies MetaRecord)
+            syncStatus.setConflictCount(conflictObjectCount(cleared))
+            return { ok: true, remaining: conflictObjectCount(cleared), autoResolved: true }
         }
         // 正常路径：服务端行写回本地 + 保留新 base + 清队列/条目（单 Dexie 事务）
         // A2（DEF-132）：⛔ 不得把 raw `serverCurrent` 直接喂 `entityToRecord` —— 服务端行含
